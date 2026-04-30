@@ -13,7 +13,7 @@ export const firebaseConfig = {
 };
 
 export const isConfigValid = 
-  firebaseConfig.apiKey && 
+  !!(firebaseConfig.apiKey && 
   firebaseConfig.apiKey !== 'undefined' && 
   firebaseConfig.projectId &&
-  firebaseConfig.projectId !== 'your-project-id';
+  firebaseConfig.projectId !== 'your-project-id');
