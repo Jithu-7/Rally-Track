@@ -1,6 +1,14 @@
 
 'use client';
 
+/**
+ * Firebase configuration object.
+ * 
+ * IMPORTANT: The API Key provided must have permission to access the 'Identity Toolkit API'.
+ * If you get an 'API blocked' error, ensure 'Identity Toolkit API' and 'Token Service API' 
+ * are enabled for this key in the Google Cloud Console (APIs & Services > Credentials).
+ */
+
 const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
 
 export const firebaseConfig = {
