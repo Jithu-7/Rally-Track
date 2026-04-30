@@ -14,6 +14,13 @@ let googleProvider: GoogleAuthProvider;
 export function initializeFirebase() {
   if (typeof window !== 'undefined') {
     if (!getApps().length) {
+      // Basic validation to ensure config isn't empty strings from .env
+      const isConfigValid = firebaseConfig.apiKey && firebaseConfig.apiKey !== 'undefined';
+      
+      if (!isConfigValid) {
+        console.warn('Firebase configuration is missing. Please check your .env file.');
+      }
+      
       app = initializeApp(firebaseConfig);
     } else {
       app = getApps()[0];
