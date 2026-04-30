@@ -1,26 +1,28 @@
+
 "use client";
 
 import { useParams } from "next/navigation";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
+import { useFirebase } from "@/firebase";
 import { useRSVPs, useMatches } from "@/hooks/useBadminton";
 import { Navigation } from "@/components/Navigation";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Check, X, HelpCircle, Plus, Loader2, Trophy, Users } from "lucide-react";
-import { db } from "@/lib/firebase";
-import { doc, setDoc, serverTimestamp, onSnapshot, getDoc } from "firebase/firestore";
+import { Check, X, HelpCircle, Loader2, Trophy, Users } from "lucide-react";
+import { doc, setDoc, serverTimestamp, onSnapshot } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
 import { MatchLogger } from "@/components/MatchLogger";
 import { format } from "date-fns";
-import { useEffect } from "react";
+import { cn } from "@/lib/utils";
 
 export default function SessionDetailPage() {
   const { id } = useParams() as { id: string };
   const { user } = useAuth();
+  const { db } = useFirebase();
   const { rsvps, loading: rsvpLoading } = useRSVPs(id);
   const { matches, loading: matchesLoading } = useMatches(id);
   const { toast } = useToast();
@@ -33,7 +35,7 @@ export default function SessionDetailPage() {
       setSessionLoading(false);
     });
     return () => unsub();
-  }, [id]);
+  }, [db, id]);
 
   const currentUserRSVP = rsvps.find(r => r.uid === user?.uid);
   
@@ -48,7 +50,7 @@ export default function SessionDetailPage() {
     if (!user) return;
     try {
       const rsvpId = `${id}_${user.uid}`;
-      await setDoc(doc(db, "rsvps", rsvpId), {
+      setDoc(doc(db, "rsvps", rsvpId), {
         sessionId: id,
         uid: user.uid,
         status,

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -10,9 +11,10 @@ import {
   limit,
   Timestamp
 } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { useFirebase } from "@/firebase";
 
 export function useSessions() {
+  const { db } = useFirebase();
   const [sessions, setSessions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -24,12 +26,13 @@ export function useSessions() {
       setLoading(false);
     });
     return () => unsubscribe();
-  }, []);
+  }, [db]);
 
   return { sessions, loading };
 }
 
 export function useMatches(sessionId?: string) {
+  const { db } = useFirebase();
   const [matches, setMatches] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -45,12 +48,13 @@ export function useMatches(sessionId?: string) {
       setLoading(false);
     });
     return () => unsubscribe();
-  }, [sessionId]);
+  }, [db, sessionId]);
 
   return { matches, loading };
 }
 
 export function useLeaderboard() {
+  const { db } = useFirebase();
   const [players, setPlayers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -69,12 +73,13 @@ export function useLeaderboard() {
       setLoading(false);
     });
     return () => unsubscribe();
-  }, []);
+  }, [db]);
 
   return { players, loading };
 }
 
 export function useRSVPs(sessionId: string) {
+  const { db } = useFirebase();
   const [rsvps, setRsvps] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -86,7 +91,7 @@ export function useRSVPs(sessionId: string) {
       setLoading(false);
     });
     return () => unsubscribe();
-  }, [sessionId]);
+  }, [db, sessionId]);
 
   return { rsvps, loading };
 }

@@ -1,15 +1,17 @@
+
 "use client";
 
 import { useState } from "react";
 import { useAuth } from "@/context/AuthContext";
+import { useFirebase } from "@/firebase";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Trophy, Plus, Minus, Loader2, Wand2 } from "lucide-react";
+import { Plus, Minus, Loader2, Wand2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { collection, addDoc, serverTimestamp, runTransaction, doc, increment } from "firebase/firestore";
-import { db } from "@/lib/firebase";
 import { useToast } from "@/hooks/use-toast";
+import { Badge } from "@/components/ui/badge";
 import { suggestBalancedTeams } from "@/ai/flows/suggest-balanced-teams";
 import { generatePostMatchInsights } from "@/ai/flows/generate-post-match-insights";
 
@@ -22,6 +24,7 @@ interface Player {
 
 export function MatchLogger({ sessionId, goingPlayers }: { sessionId: string, goingPlayers: any[] }) {
   const { user } = useAuth();
+  const { db } = useFirebase();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [teamA, setTeamA] = useState<string[]>([]);
@@ -56,7 +59,7 @@ export function MatchLogger({ sessionId, goingPlayers }: { sessionId: string, go
         uid: p.uid,
         displayName: p.displayName,
         winRatio: p.winRatio || 0.5
-      })).slice(0, 10); // Limit to top 10 for AI efficiency
+      })).slice(0, 10);
 
       const result = await suggestBalancedTeams({ availablePlayers: playersForAi });
       setTeamA(result.teamA.map(p => p.uid));
@@ -99,13 +102,10 @@ export function MatchLogger({ sessionId, goingPlayers }: { sessionId: string, go
         createdAt: serverTimestamp(),
       };
 
-      // Atomic update for stats
       await runTransaction(db, async (transaction) => {
-        // Log match
         const newMatchDoc = doc(matchRef);
         transaction.set(newMatchDoc, matchDoc);
 
-        // Update winners
         winners.forEach(uid => {
           const userRef = doc(db, "users", uid);
           transaction.update(userRef, {
@@ -114,7 +114,6 @@ export function MatchLogger({ sessionId, goingPlayers }: { sessionId: string, go
           });
         });
 
-        // Update losers
         losers.forEach(uid => {
           const userRef = doc(db, "users", uid);
           transaction.update(userRef, {
@@ -123,19 +122,6 @@ export function MatchLogger({ sessionId, goingPlayers }: { sessionId: string, go
           });
         });
       });
-
-      // Try generate AI insights in background/parallelish
-      try {
-        const insights = await generatePostMatchInsights({
-          matchId: "new",
-          teamA: teamA.map(id => ({ uid: id, displayName: goingPlayers.find(p => p.uid === id)?.displayName })),
-          teamB: teamB.map(id => ({ uid: id, displayName: goingPlayers.find(p => p.uid === id)?.displayName })),
-          scoreA,
-          scoreB,
-          winningTeam
-        });
-        // We'd ideally update the match doc here, but for simplicity we'll just toast or leave it
-      } catch (e) { /* ignore */ }
 
       setOpen(false);
       setTeamA([]);

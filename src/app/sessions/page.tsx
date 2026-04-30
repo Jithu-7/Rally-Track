@@ -1,9 +1,10 @@
+
 "use client";
 
 import { useState } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { useSessions } from "@/hooks/use-badminton"; // Note: file name matches implementation
-import { useSessions as useSessionsHook } from "@/hooks/useBadminton";
+import { useFirebase } from "@/firebase";
+import { useSessions } from "@/hooks/useBadminton";
 import { Navigation } from "@/components/Navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -11,15 +12,16 @@ import { Plus, Calendar, MapPin, ChevronRight, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { format } from "date-fns";
 import { collection, addDoc, serverTimestamp, Timestamp } from "firebase/firestore";
-import { db } from "@/lib/firebase";
 import { useToast } from "@/hooks/use-toast";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
 
 export default function SessionsPage() {
   const { user } = useAuth();
-  const { sessions, loading } = useSessionsHook();
+  const { db } = useFirebase();
+  const { sessions, loading } = useSessions();
   const { toast } = useToast();
   const [isCreating, setIsCreating] = useState(false);
   const [newLocation, setNewLocation] = useState("");
@@ -122,7 +124,7 @@ export default function SessionsPage() {
       <div className="space-y-4">
         {sessions.map((session) => {
           const date = session.date?.toDate();
-          const isPast = date < new Date();
+          const isPast = date && date < new Date();
 
           return (
             <Link key={session.id} href={`/sessions/${session.id}`}>

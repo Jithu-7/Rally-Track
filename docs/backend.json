@@ -1,0 +1,84 @@
+
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "Information about a badminton player.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "totalMatches": { "type": "number" },
+        "totalWins": { "type": "number" },
+        "totalLosses": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName"]
+    },
+    "Session": {
+      "title": "Badminton Session",
+      "description": "A scheduled time for group play.",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string", "format": "date-time" },
+        "location": { "type": "string" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "Match": {
+      "title": "Match Result",
+      "description": "Details of a completed match.",
+      "type": "object",
+      "properties": {
+        "sessionId": { "type": "string" },
+        "teamA": { "type": "array", "items": { "type": "string" } },
+        "teamB": { "type": "array", "items": { "type": "string" } },
+        "teamANames": { "type": "array", "items": { "type": "string" } },
+        "teamBNames": { "type": "array", "items": { "type": "string" } },
+        "scoreA": { "type": "number" },
+        "scoreB": { "type": "number" },
+        "winningTeam": { "type": "string", "enum": ["A", "B"] },
+        "loggedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "aiInsight": { "type": "string" }
+      }
+    },
+    "RSVP": {
+      "title": "RSVP",
+      "description": "A player's intention to attend a session.",
+      "type": "object",
+      "properties": {
+        "sessionId": { "type": "string" },
+        "uid": { "type": "string" },
+        "status": { "type": "string", "enum": ["going", "maybe", "not_going"] },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      }
+    }
+  },
+  "auth": {
+    "providers": ["google.com"]
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles and statistics"
+    },
+    "/sessions/{sessionId}": {
+      "schema": "Session",
+      "description": "Planned badminton sessions"
+    },
+    "/matches/{matchId}": {
+      "schema": "Match",
+      "description": "Historical match results"
+    },
+    "/rsvps/{rsvpId}": {
+      "schema": "RSVP",
+      "description": "RSVPs for specific sessions"
+    }
+  }
+}
