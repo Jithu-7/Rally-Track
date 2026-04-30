@@ -1,9 +1,10 @@
 
-import type { Metadata } from 'next';
+import type { Metadata } from 'metadata';
 import './globals.css';
 import { FirebaseClientProvider } from '@/firebase';
 import { AuthProvider } from '@/context/AuthContext';
 import { Toaster } from '@/components/ui/toaster';
+import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
 
 export const metadata: Metadata = {
   title: 'Badminton Tracker',
@@ -25,6 +26,7 @@ export default function RootLayout({
       </head>
       <body className="font-body antialiased bg-background text-foreground min-h-screen">
         <FirebaseClientProvider>
+          <FirebaseErrorListener />
           <AuthProvider>
             <div className="flex flex-col min-h-screen pb-20 md:pb-0">
               <main className="flex-1 overflow-x-hidden">

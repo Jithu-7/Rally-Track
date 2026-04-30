@@ -9,3 +9,9 @@ export const firebaseConfig = {
   messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
+
+// Simple check to detect placeholder values
+export const isConfigValid = 
+  firebaseConfig.apiKey && 
+  firebaseConfig.apiKey !== 'undefined' && 
+  !firebaseConfig.projectId?.includes('your-project-id');
