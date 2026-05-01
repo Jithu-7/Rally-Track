@@ -31,7 +31,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       if (currentUser) {
-        // Sync user profile to Firestore
         const userRef = doc(db, "users", currentUser.uid);
         try {
           const userSnap = await getDoc(userRef);
@@ -49,7 +48,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             }, { merge: true });
           }
         } catch (e) {
-          // Errors here are caught silently to avoid interrupting the user flow
+          // Silent error handling for background sync
         }
       }
       setUser(currentUser);
@@ -66,20 +65,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const firebaseError = error as FirebaseError;
       
       let title = "Sign In Failed";
-      let description = "Please check your internet connection and try again.";
+      let description = "Please check your configuration.";
       
-      // Handle specific configuration errors gracefully
-      if (firebaseError.code.includes('requests-to-this-api-identitytoolkit-method')) {
+      if (firebaseError.code.includes('identitytoolkit') || firebaseError.message.includes('blocked')) {
         title = "API Key Restricted";
-        description = "The API key provided is restricted. Please go to the Google Cloud Console and enable the 'Identity Toolkit API' for this key, or use your Firebase Web API key.";
+        description = "This API key is restricted. Go to Google Cloud Console > Credentials and enable 'Identity Toolkit API' for this key.";
       } else if (firebaseError.code === 'auth/unauthorized-domain') {
         title = "Unauthorized Domain";
-        description = "This domain is not authorized. Add it to the 'Authorized Domains' list in the Firebase Authentication console.";
-      } else if (firebaseError.code === 'auth/invalid-api-key') {
-        title = "Invalid API Key";
-        description = "The Firebase API key is invalid.";
+        description = "Add this domain to 'Authorized Domains' in the Firebase Auth console.";
       } else if (firebaseError.code === 'auth/popup-closed-by-user') {
-        return; // Silent if user just closed the popup
+        return;
       }
 
       toast({
