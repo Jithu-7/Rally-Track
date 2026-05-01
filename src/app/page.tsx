@@ -6,7 +6,7 @@ import { useSessions, useLeaderboard, useMatches } from "@/hooks/useBadminton";
 import { Navigation } from "@/components/Navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Trophy, Calendar, Zap, LogIn, Loader2, AlertCircle } from "lucide-react";
+import { Trophy, Calendar, Zap, LogIn, Loader2, AlertCircle, UserRound } from "lucide-react";
 import Link from "next/link";
 import { format } from "date-fns";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 export default function Dashboard() {
-  const { user, loading: authLoading, signInWithGoogle, signInWithEmail, signUpWithEmail } = useAuth();
+  const { user, loading: authLoading, signInWithGoogle, signInWithEmail, signUpWithEmail, signInGuest } = useAuth();
   const { sessions, loading: sessionsLoading } = useSessions();
   const { players, loading: leaderboardLoading } = useLeaderboard();
   const { matches, loading: matchesLoading } = useMatches();
@@ -53,6 +53,12 @@ export default function Dashboard() {
       e.preventDefault();
       setIsSubmitting(true);
       await signUpWithEmail(email, password, name);
+      setIsSubmitting(false);
+    };
+
+    const handleGuestLogin = async () => {
+      setIsSubmitting(true);
+      await signInGuest();
       setIsSubmitting(false);
     };
 
@@ -158,24 +164,40 @@ export default function Dashboard() {
             </TabsContent>
           </Tabs>
 
-          <div className="relative">
-            <div className="absolute inset-0 flex items-center">
-              <span className="w-full border-t" />
+          <div className="space-y-3 pt-2">
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t" />
+              </div>
+              <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-background px-2 text-muted-foreground font-bold">Or continue with</span>
+              </div>
             </div>
-            <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-background px-2 text-muted-foreground font-bold">Or continue with</span>
+
+            <div className="grid grid-cols-1 gap-3">
+              <Button 
+                variant="outline"
+                size="lg" 
+                className="w-full h-12 text-sm rounded-xl shadow-sm hover:bg-secondary/50 transition-colors font-semibold"
+                onClick={signInWithGoogle}
+                disabled={isSubmitting}
+              >
+                <LogIn className="mr-2 h-4 w-4" />
+                Google Account
+              </Button>
+
+              <Button 
+                variant="secondary"
+                size="lg" 
+                className="w-full h-12 text-sm rounded-xl shadow-sm transition-colors font-bold"
+                onClick={handleGuestLogin}
+                disabled={isSubmitting}
+              >
+                <UserRound className="mr-2 h-4 w-4" />
+                Continue as Guest
+              </Button>
             </div>
           </div>
-
-          <Button 
-            variant="outline"
-            size="lg" 
-            className="w-full h-14 text-lg rounded-2xl shadow-sm hover:bg-secondary/50 transition-colors"
-            onClick={signInWithGoogle}
-          >
-            <LogIn className="mr-2 h-5 w-5" />
-            Google Account
-          </Button>
         </div>
       </div>
     );

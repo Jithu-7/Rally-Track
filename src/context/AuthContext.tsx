@@ -11,7 +11,8 @@ import {
   FirebaseError,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
-  updateProfile
+  updateProfile,
+  signInAnonymously
 } from "firebase/auth";
 import { doc, setDoc, getDoc, serverTimestamp } from "firebase/firestore";
 import { useFirebase } from "@/firebase";
@@ -24,6 +25,7 @@ interface AuthContextType {
   signInWithGoogle: () => Promise<UserCredential | void>;
   signInWithEmail: (email: string, pass: string) => Promise<UserCredential | void>;
   signUpWithEmail: (email: string, pass: string, name: string) => Promise<UserCredential | void>;
+  signInGuest: () => Promise<UserCredential | void>;
   logout: () => Promise<void>;
 }
 
@@ -53,8 +55,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           if (!userSnap.exists()) {
             await setDoc(userRef, {
               uid: currentUser.uid,
-              displayName: currentUser.displayName || "Player",
-              email: currentUser.email,
+              displayName: currentUser.displayName || (currentUser.isAnonymous ? "Guest Player" : "Player"),
+              email: currentUser.email || "",
               photoURL: currentUser.photoURL || "",
               createdAt: serverTimestamp(),
               totalMatches: 0,
@@ -80,10 +82,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     let title = "Authentication Issue";
     let description = firebaseError.message;
     
-    // Specific check for Identity Toolkit blockage
     if (description.includes('identitytoolkit') && description.includes('blocked')) {
       title = "API Key Restriction Found";
-      description = "Your API key is restricted. Go to Google Cloud Console > APIs & Services > Credentials, click your key, and under 'API restrictions', ensure 'Identity Toolkit API' is allowed.";
+      description = "Your API key is restricted. Go to Google Cloud Console > APIs & Services > Credentials, click your key, and ensure 'Identity Toolkit API' is allowed.";
     } else if (firebaseError.code === 'auth/unauthorized-domain') {
       title = "Domain Not Authorized";
       description = `Add '${currentDomain}' to Authorized Domains in Firebase Console > Auth > Settings.`;
@@ -129,6 +130,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const signInGuest = async () => {
+    try {
+      return await signInAnonymously(auth);
+    } catch (error: any) {
+      handleAuthError(error);
+    }
+  };
+
   const logout = () => signOut(auth);
 
   return (
@@ -138,6 +147,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       signInWithGoogle, 
       signInWithEmail, 
       signUpWithEmail, 
+      signInGuest,
       logout 
     }}>
       {children}
