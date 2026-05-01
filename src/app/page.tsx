@@ -6,15 +6,16 @@ import { useSessions, useLeaderboard, useMatches } from "@/hooks/useBadminton";
 import { Navigation } from "@/components/Navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Trophy, Calendar, Zap, LogIn, Loader2 } from "lucide-react";
+import { Trophy, Calendar, Zap, LogIn, Loader2, AlertCircle } from "lucide-react";
 import Link from "next/link";
 import { format } from "date-fns";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 export default function Dashboard() {
   const { user, loading: authLoading, signInWithGoogle, signInWithEmail, signUpWithEmail } = useAuth();
@@ -26,6 +27,13 @@ export default function Dashboard() {
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [currentDomain, setCurrentDomain] = useState("");
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      setCurrentDomain(window.location.hostname);
+    }
+  }, []);
 
   if (authLoading) return (
     <div className="min-h-screen flex items-center justify-center">
@@ -61,6 +69,14 @@ export default function Dashboard() {
               Level up your local community.
             </p>
           </div>
+
+          <Alert variant="destructive" className="bg-destructive/10 border-destructive/20 text-destructive-foreground">
+            <AlertCircle className="h-4 w-4" />
+            <AlertTitle className="text-xs font-bold">Domain Setup Required</AlertTitle>
+            <AlertDescription className="text-[10px] leading-tight">
+              To log in, add <b>{currentDomain}</b> to Authorized Domains in Firebase Console &gt; Auth &gt; Settings.
+            </AlertDescription>
+          </Alert>
 
           <Tabs defaultValue="login" className="w-full">
             <TabsList className="grid w-full grid-cols-2 rounded-2xl h-12 mb-6">
@@ -160,10 +176,6 @@ export default function Dashboard() {
             <LogIn className="mr-2 h-5 w-5" />
             Google Account
           </Button>
-          
-          <div className="text-center text-[10px] text-muted-foreground/50 mt-4">
-            Ensuring your API key has Identity Toolkit API enabled in Google Cloud Console.
-          </div>
         </div>
       </div>
     );
@@ -189,7 +201,6 @@ export default function Dashboard() {
       </header>
 
       <div className="grid gap-6 md:grid-cols-2">
-        {/* Next Session Section */}
         <section className="space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-lg font-semibold flex items-center gap-2">
@@ -224,13 +235,12 @@ export default function Dashboard() {
             <Card className="border-dashed flex flex-col items-center justify-center p-8 text-center">
               <p className="text-muted-foreground mb-4">No sessions scheduled yet.</p>
               <Button asChild variant="outline">
-                <Link href="/sessions/new">Create Session</Link>
+                <Link href="/sessions">Create Session</Link>
               </Button>
             </Card>
           )}
         </section>
 
-        {/* Leaderboard Snapshot */}
         <section className="space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-lg font-semibold flex items-center gap-2">
@@ -272,7 +282,6 @@ export default function Dashboard() {
           </Card>
         </section>
 
-        {/* Recent Matches */}
         <section className="space-y-4 md:col-span-2">
           <div className="flex items-center justify-between">
             <h3 className="text-lg font-semibold">Recent Match Results</h3>
