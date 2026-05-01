@@ -68,12 +68,16 @@ export function useTeamSessions(teamId?: string) {
   return { sessions, loading };
 }
 
-export function useSessionAttendance(teamId: string, sessionId: string) {
+export function useSessionAttendance(teamId?: string, sessionId?: string) {
   const { db } = useFirebase();
   const [attendance, setAttendance] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (!teamId || !sessionId) {
+      setLoading(false);
+      return;
+    }
     const q = collection(db, "teams", teamId, "sessions", sessionId, "attendance");
     const unsub = onSnapshot(q, 
       (snapshot) => {
@@ -91,12 +95,16 @@ export function useSessionAttendance(teamId: string, sessionId: string) {
   return { attendance, loading };
 }
 
-export function useSessionMatches(teamId: string, sessionId: string) {
+export function useSessionMatches(teamId?: string, sessionId?: string) {
   const { db } = useFirebase();
   const [matches, setMatches] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (!teamId || !sessionId) {
+      setLoading(false);
+      return;
+    }
     const q = query(
       collection(db, "teams", teamId, "sessions", sessionId, "matches"),
       orderBy("createdAt", "desc")

@@ -78,12 +78,16 @@ export function useLeaderboard() {
   return { players, loading };
 }
 
-export function useRSVPs(sessionId: string) {
+export function useRSVPs(sessionId?: string) {
   const { db } = useFirebase();
   const [rsvps, setRsvps] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (!sessionId) {
+      setLoading(false);
+      return;
+    }
     const q = query(collection(db, "rsvps"), where("sessionId", "==", sessionId));
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const docs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
