@@ -70,11 +70,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       
       // Detailed instructions for the common "blocked" API key error
       if (firebaseError.message.includes('identitytoolkit') || firebaseError.message.includes('blocked')) {
-        title = "API Key Restricted";
-        description = "To fix this: 1. Go to Google Cloud Console > Credentials. 2. Click your API Key. 3. Under 'API restrictions', ensure 'Identity Toolkit API' and 'Token Service API' are checked. 4. Under 'Website restrictions', add the current domain URL.";
+        title = "API Key Restriction Issue";
+        description = "Even with APIs enabled, the API key might be restricted to the wrong project. 1. Go to Google Cloud Console > Credentials. 2. Verify the key matches studio-4862162661-bc3. 3. Under 'Website restrictions', ensure the current URL is allowed.";
       } else if (firebaseError.code === 'auth/unauthorized-domain') {
         title = "Unauthorized Domain";
-        description = "This domain is not authorized. Add it in Firebase Console > Authentication > Settings > Authorized domains.";
+        description = "This domain is not authorized. Go to Firebase Console > Authentication > Settings > Authorized domains and add the current domain.";
       } else if (firebaseError.code === 'auth/popup-closed-by-user') {
         return;
       }
