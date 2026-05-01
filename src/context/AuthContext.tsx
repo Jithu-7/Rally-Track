@@ -37,11 +37,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       if (currentUser) {
-        console.log("Rally Track User Logged In:", currentUser.uid, currentUser.displayName, currentUser.email);
         const userRef = doc(db, "users", currentUser.uid);
         try {
           const userSnap = await getDoc(userRef);
-          
           if (!userSnap.exists()) {
             await setDoc(userRef, {
               uid: currentUser.uid,
@@ -55,7 +53,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             }, { merge: true });
           }
         } catch (e) {
-          // Handle potential permission errors silently during initialization
+          // Silent permission error catch during init
         }
       }
       setUser(currentUser);
@@ -79,14 +77,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } else if (firebaseError.code === 'auth/unauthorized-domain') {
       title = "Unauthorized Domain";
       description = `This domain (${currentDomain}) is not authorized in Firebase Console > Authentication > Settings.`;
-    } else if (firebaseError.code === 'auth/user-not-found' || firebaseError.code === 'auth/wrong-password' || firebaseError.code === 'auth/invalid-credential') {
+    } else if (firebaseError.code === 'auth/invalid-credential' || firebaseError.code === 'auth/wrong-password' || firebaseError.code === 'auth/user-not-found') {
       title = "Login Failed";
       description = "Invalid email or password.";
     } else if (firebaseError.code === 'auth/email-already-in-use') {
       title = "Signup Failed";
-      description = "This email is already registered.";
-    } else if (firebaseError.code === 'auth/popup-closed-by-user') {
-      return;
+      description = "This email is already in use.";
     }
 
     toast({
