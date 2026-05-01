@@ -71,7 +71,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     let title = "Authentication Failed";
     let description = firebaseError.message;
     
-    if (firebaseError.message.includes('identitytoolkit') || firebaseError.message.includes('blocked')) {
+    // Check for specifically blocked API key restrictions
+    if (firebaseError.message.toLowerCase().includes('identitytoolkit') || firebaseError.message.toLowerCase().includes('blocked')) {
       title = "API Key Restriction Issue";
       description = `Your API key is restricted. Please check your Google Cloud Console for 'Identity Toolkit API' and 'Token Service API'. Domain: ${currentDomain}`;
     } else if (firebaseError.code === 'auth/unauthorized-domain') {
