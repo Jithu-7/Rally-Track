@@ -10,12 +10,25 @@
         "displayName": { "type": "string" },
         "email": { "type": "string" },
         "photoURL": { "type": "string" },
+        "teamId": { "type": "string" },
         "totalMatches": { "type": "number" },
         "totalWins": { "type": "number" },
         "totalLosses": { "type": "number" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["uid", "displayName"]
+    },
+    "Team": {
+      "title": "Rally Team",
+      "description": "A group of players playing together.",
+      "type": "object",
+      "properties": {
+        "teamId": { "type": "string" },
+        "teamName": { "type": "string" },
+        "password": { "type": "string" },
+        "members": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
     },
     "Session": {
       "title": "Rally Session",
@@ -33,52 +46,50 @@
       "description": "Details of a completed match.",
       "type": "object",
       "properties": {
-        "sessionId": { "type": "string" },
         "teamA": { "type": "array", "items": { "type": "string" } },
         "teamB": { "type": "array", "items": { "type": "string" } },
-        "teamANames": { "type": "array", "items": { "type": "string" } },
-        "teamBNames": { "type": "array", "items": { "type": "string" } },
         "scoreA": { "type": "number" },
         "scoreB": { "type": "number" },
-        "winningTeam": { "type": "string", "enum": ["A", "B"] },
+        "winner": { "type": "string", "enum": ["A", "B"] },
         "loggedBy": { "type": "string" },
-        "createdAt": { "type": "string", "format": "date-time" },
-        "aiInsight": { "type": "string" }
+        "createdAt": { "type": "string", "format": "date-time" }
       }
     },
-    "RSVP": {
-      "title": "RSVP",
-      "description": "A player's intention to attend a session.",
+    "Attendance": {
+      "title": "Attendance",
+      "description": "RSVP status for a session.",
       "type": "object",
       "properties": {
-        "sessionId": { "type": "string" },
-        "uid": { "type": "string" },
-        "status": { "type": "string", "enum": ["going", "maybe", "not_going"] },
+        "userId": { "type": "string" },
         "displayName": { "type": "string" },
-        "photoURL": { "type": "string" },
+        "status": { "type": "string", "enum": ["going", "not_going", "maybe"] },
         "updatedAt": { "type": "string", "format": "date-time" }
       }
     }
   },
   "auth": {
-    "providers": ["google.com", "password", "anonymous"]
+    "providers": ["google.com"]
   },
   "firestore": {
     "/users/{userId}": {
       "schema": "User",
-      "description": "User profiles and statistics"
+      "description": "User profiles"
     },
-    "/sessions/{sessionId}": {
+    "/teams/{teamId}": {
+      "schema": "Team",
+      "description": "Team metadata"
+    },
+    "/teams/{teamId}/sessions/{sessionId}": {
       "schema": "Session",
-      "description": "Planned Rally Track sessions"
+      "description": "Team specific sessions"
     },
-    "/matches/{matchId}": {
+    "/teams/{teamId}/sessions/{sessionId}/attendance/{userId}": {
+      "schema": "Attendance",
+      "description": "User RSVP for a session"
+    },
+    "/teams/{teamId}/sessions/{sessionId}/matches/{matchId}": {
       "schema": "Match",
-      "description": "Historical match results"
-    },
-    "/rsvps/{rsvpId}": {
-      "schema": "RSVP",
-      "description": "RSVPs for specific sessions"
+      "description": "Matches recorded during a session"
     }
   }
 }

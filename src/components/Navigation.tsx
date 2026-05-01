@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -6,9 +7,9 @@ import { LayoutDashboard, CalendarDays, Trophy, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const navItems = [
-  { label: "Home", href: "/", icon: LayoutDashboard },
+  { label: "Home", href: "/dashboard", icon: LayoutDashboard },
   { label: "Sessions", href: "/sessions", icon: CalendarDays },
-  { label: "Rankings", href: "/leaderboard", icon: Trophy },
+  { label: "Leaderboard", href: "/leaderboard", icon: Trophy },
   { label: "Profile", href: "/profile", icon: User },
 ];
 
@@ -27,12 +28,12 @@ export function Navigation() {
               key={item.href}
               href={item.href}
               className={cn(
-                "flex flex-col items-center justify-center w-16 h-full transition-colors",
+                "flex flex-col items-center justify-center w-20 h-full transition-colors",
                 isActive ? "text-primary" : "text-muted-foreground hover:text-foreground"
               )}
             >
               <Icon className={cn("h-6 w-6", isActive && "fill-primary/10")} />
-              <span className="text-[10px] font-medium mt-1">{item.label}</span>
+              <span className="text-[10px] font-bold mt-1">{item.label}</span>
             </Link>
           );
         })}
