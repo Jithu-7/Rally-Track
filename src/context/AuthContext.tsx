@@ -70,13 +70,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     let title = "Authentication Failed";
     let description = firebaseError.message;
     
-    // Check for specifically blocked API key restrictions
     if (firebaseError.message.toLowerCase().includes('identitytoolkit') || firebaseError.message.toLowerCase().includes('blocked')) {
       title = "API Key Restriction Issue";
       description = `Your API key is restricted. In Google Cloud Console, find this key and enable 'Identity Toolkit API' and 'Token Service API'. Domain: ${currentDomain}`;
-    } else if (firebaseError.code === 'auth/unauthorized-domain') {
+    } else if (firebaseError.code === 'auth/unauthorized-domain' || firebaseError.message.includes('unauthorized-domain')) {
       title = "Unauthorized Domain";
-      description = `This domain (${currentDomain}) is not authorized in Firebase Console > Authentication > Settings.`;
+      description = `This domain (${currentDomain}) must be added to the 'Authorized domains' list in: Firebase Console > Authentication > Settings.`;
     } else if (firebaseError.code === 'auth/invalid-credential' || firebaseError.code === 'auth/wrong-password' || firebaseError.code === 'auth/user-not-found') {
       title = "Login Failed";
       description = "Invalid email or password.";
@@ -89,6 +88,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       variant: "destructive",
       title: title,
       description: description,
+      duration: 10000,
     });
   };
 
