@@ -13,6 +13,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2, Users, PlusCircle, LogOut } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError, type SecurityRuleContext } from '@/firebase/errors';
 
 export default function SetupTeamPage() {
   const { user, loading: authLoading, logout } = useAuth();
@@ -21,7 +23,6 @@ export default function SetupTeamPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
 
-  // Form states
   const [teamName, setTeamName] = useState("");
   const [teamId, setTeamId] = useState("");
   const [password, setPassword] = useState("");
@@ -45,43 +46,57 @@ export default function SetupTeamPage() {
     if (!teamName || !teamId || !password) return;
     
     setLoading(true);
+    const normalizedId = teamId.toLowerCase().trim().replace(/\s+/g, '-');
+    const teamRef = doc(db, "teams", normalizedId);
+    
     try {
-      const normalizedId = teamId.toLowerCase().trim().replace(/\s+/g, '-');
-      const teamRef = doc(db, "teams", normalizedId);
-      
-      // Attempt to check if team exists with a timeout/error handling
-      let teamSnap;
-      try {
-        teamSnap = await getDoc(teamRef);
-      } catch (err: any) {
-        if (err.message.includes('offline') || err.code === 'unavailable') {
-          throw new Error("Firestore is unavailable. Please check if it's enabled in your Firebase Console.");
-        }
-        throw err;
-      }
-
+      const teamSnap = await getDoc(teamRef);
       if (teamSnap.exists()) {
         toast({ variant: "destructive", title: "ID Taken", description: "This Team ID is already in use." });
         setLoading(false);
         return;
       }
 
-      await setDoc(teamRef, {
+      const teamData = {
         teamId: normalizedId,
         teamName,
         password, 
         members: [user.uid],
         createdAt: serverTimestamp(),
-      });
+      };
 
-      await updateDoc(doc(db, "users", user.uid), {
-        teamId: normalizedId
-      });
+      setDoc(teamRef, teamData)
+        .then(async () => {
+          const userRef = doc(db, "users", user.uid);
+          const updateData = { teamId: normalizedId };
+          
+          updateDoc(userRef, updateData)
+            .catch(async () => {
+              errorEmitter.emit('permission-error', new FirestorePermissionError({
+                path: userRef.path,
+                operation: 'update',
+                requestResourceData: updateData
+              }));
+            });
 
-      toast({ title: "Team Created!", description: `Welcome to ${teamName}.` });
-      router.push("/dashboard");
+          toast({ title: "Team Created!", description: `Welcome to ${teamName}.` });
+          router.push("/dashboard");
+        })
+        .catch(async () => {
+          errorEmitter.emit('permission-error', new FirestorePermissionError({
+            path: teamRef.path,
+            operation: 'create',
+            requestResourceData: teamData
+          }));
+        });
+
     } catch (e: any) {
-      toast({ variant: "destructive", title: "Error", description: e.message });
+      if (e.code === 'permission-denied') {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: teamRef.path,
+          operation: 'get',
+        }));
+      }
     } finally {
       setLoading(false);
     }
@@ -92,19 +107,11 @@ export default function SetupTeamPage() {
     if (!teamId || !password) return;
 
     setLoading(true);
+    const normalizedId = teamId.toLowerCase().trim();
+    const teamRef = doc(db, "teams", normalizedId);
+    
     try {
-      const normalizedId = teamId.toLowerCase().trim();
-      const teamRef = doc(db, "teams", normalizedId);
-      
-      let teamSnap;
-      try {
-        teamSnap = await getDoc(teamRef);
-      } catch (err: any) {
-        if (err.message.includes('offline') || err.code === 'unavailable') {
-          throw new Error("Firestore is unavailable. Please ensure you have created the database in the Firebase Console.");
-        }
-        throw err;
-      }
+      const teamSnap = await getDoc(teamRef);
 
       if (!teamSnap.exists()) {
         toast({ variant: "destructive", title: "Not Found", description: "Team ID does not exist." });
@@ -119,18 +126,39 @@ export default function SetupTeamPage() {
         return;
       }
 
-      await updateDoc(teamRef, {
-        members: arrayUnion(user.uid)
-      });
+      const teamUpdate = { members: arrayUnion(user.uid) };
+      updateDoc(teamRef, teamUpdate)
+        .then(async () => {
+          const userRef = doc(db, "users", user.uid);
+          const userUpdate = { teamId: normalizedId };
+          
+          updateDoc(userRef, userUpdate)
+            .catch(async () => {
+              errorEmitter.emit('permission-error', new FirestorePermissionError({
+                path: userRef.path,
+                operation: 'update',
+                requestResourceData: userUpdate
+              }));
+            });
 
-      await updateDoc(doc(db, "users", user.uid), {
-        teamId: normalizedId
-      });
+          toast({ title: "Joined Team!", description: `Welcome to ${teamData.teamName}.` });
+          router.push("/dashboard");
+        })
+        .catch(async () => {
+          errorEmitter.emit('permission-error', new FirestorePermissionError({
+            path: teamRef.path,
+            operation: 'update',
+            requestResourceData: teamUpdate
+          }));
+        });
 
-      toast({ title: "Joined Team!", description: `Welcome to ${teamData.teamName}.` });
-      router.push("/dashboard");
     } catch (e: any) {
-      toast({ variant: "destructive", title: "Error", description: e.message });
+      if (e.code === 'permission-denied') {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: teamRef.path,
+          operation: 'get',
+        }));
+      }
     } finally {
       setLoading(false);
     }
@@ -162,25 +190,11 @@ export default function SetupTeamPage() {
                 <form onSubmit={handleJoinTeam} className="space-y-4">
                   <div className="space-y-2">
                     <Label htmlFor="join-id">Team ID</Label>
-                    <Input 
-                      id="join-id" 
-                      placeholder="e.g. downtown-flyers" 
-                      required 
-                      value={teamId}
-                      onChange={e => setTeamId(e.target.value)}
-                      className="rounded-xl h-12"
-                    />
+                    <Input id="join-id" placeholder="e.g. downtown-flyers" required value={teamId} onChange={e => setTeamId(e.target.value)} className="rounded-xl h-12" />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="join-pass">Team Password</Label>
-                    <Input 
-                      id="join-pass" 
-                      type="password" 
-                      required 
-                      value={password}
-                      onChange={e => setPassword(e.target.value)}
-                      className="rounded-xl h-12"
-                    />
+                    <Input id="join-pass" type="password" required value={password} onChange={e => setPassword(e.target.value)} className="rounded-xl h-12" />
                   </div>
                   <Button type="submit" className="w-full h-12 rounded-xl font-bold" disabled={loading}>
                     {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Join Team"}
@@ -202,36 +216,15 @@ export default function SetupTeamPage() {
                 <form onSubmit={handleCreateTeam} className="space-y-4">
                   <div className="space-y-2">
                     <Label htmlFor="create-name">Team Name</Label>
-                    <Input 
-                      id="create-name" 
-                      placeholder="e.g. The Shuttle Smashers" 
-                      required 
-                      value={teamName}
-                      onChange={e => setTeamName(e.target.value)}
-                      className="rounded-xl h-12"
-                    />
+                    <Input id="create-name" placeholder="e.g. The Shuttle Smashers" required value={teamName} onChange={e => setTeamName(e.target.value)} className="rounded-xl h-12" />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="create-id">Unique Team ID</Label>
-                    <Input 
-                      id="create-id" 
-                      placeholder="e.g. smash-kings-2024" 
-                      required 
-                      value={teamId}
-                      onChange={e => setTeamId(e.target.value)}
-                      className="rounded-xl h-12"
-                    />
+                    <Input id="create-id" placeholder="e.g. smash-kings-2024" required value={teamId} onChange={e => setTeamId(e.target.value)} className="rounded-xl h-12" />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="create-pass">Secure Password</Label>
-                    <Input 
-                      id="create-pass" 
-                      type="password" 
-                      required 
-                      value={password}
-                      onChange={e => setPassword(e.target.value)}
-                      className="rounded-xl h-12"
-                    />
+                    <Input id="create-pass" type="password" required value={password} onChange={e => setPassword(e.target.value)} className="rounded-xl h-12" />
                   </div>
                   <Button type="submit" className="w-full h-12 rounded-xl font-bold" disabled={loading}>
                     {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Create & Join"}

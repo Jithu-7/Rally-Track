@@ -12,6 +12,8 @@ import {
 import { doc, setDoc, serverTimestamp, onSnapshot } from "firebase/firestore";
 import { useFirebase } from "@/firebase";
 import { useToast } from "@/hooks/use-toast";
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError, type SecurityRuleContext } from '@/firebase/errors';
 
 interface ExtendedUser extends User {
   teamId?: string;
@@ -38,15 +40,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (currentUser) {
         const userRef = doc(db, "users", currentUser.uid);
         
-        // Use an error handler for the Firestore listener
         const unsubUser = onSnapshot(userRef, 
           (docSnap) => {
             if (docSnap.exists()) {
               const data = docSnap.data();
               setUser({ ...currentUser, teamId: data.teamId } as ExtendedUser);
             } else {
-              // Create user profile if it doesn't exist
-              setDoc(userRef, {
+              const userData = {
                 uid: currentUser.uid,
                 displayName: currentUser.displayName,
                 email: currentUser.email,
@@ -55,26 +55,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 totalWins: 0,
                 totalLosses: 0,
                 createdAt: serverTimestamp(),
-              }, { merge: true }).catch(err => {
-                console.error("Error creating user profile:", err);
-              });
+              };
+
+              setDoc(userRef, userData, { merge: true })
+                .catch(async (serverError) => {
+                  const permissionError = new FirestorePermissionError({
+                    path: userRef.path,
+                    operation: 'write',
+                    requestResourceData: userData,
+                  } satisfies SecurityRuleContext);
+                  errorEmitter.emit('permission-error', permissionError);
+                });
               setUser(currentUser as ExtendedUser);
             }
             setLoading(false);
           },
-          (error) => {
-            console.error("Firestore connection error in AuthContext:", error);
-            // If Firestore fails, we still have the Auth user
+          async (error) => {
+            if (error.code === 'permission-denied') {
+              const permissionError = new FirestorePermissionError({
+                path: userRef.path,
+                operation: 'get',
+              } satisfies SecurityRuleContext);
+              errorEmitter.emit('permission-error', permissionError);
+            }
+            
             setUser(currentUser as ExtendedUser);
             setLoading(false);
-            
-            if (error.code === 'unavailable' || error.message.includes('offline')) {
-              toast({
-                variant: "destructive",
-                title: "Firestore Offline",
-                description: "Could not connect to the database. Please ensure Firestore is enabled in your console.",
-              });
-            }
           }
         );
         return () => unsubUser();

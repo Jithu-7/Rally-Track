@@ -13,14 +13,8 @@ import { collection, addDoc, serverTimestamp, runTransaction, doc, increment } f
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { suggestBalancedTeams } from "@/ai/flows/suggest-balanced-teams";
-import { generatePostMatchInsights } from "@/ai/flows/generate-post-match-insights";
-
-interface Player {
-  uid: string;
-  displayName: string;
-  photoURL?: string;
-  winRatio?: number;
-}
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError, type SecurityRuleContext } from '@/firebase/errors';
 
 export function MatchLogger({ sessionId, goingPlayers }: { sessionId: string, goingPlayers: any[] }) {
   const { user } = useAuth();
@@ -73,75 +67,67 @@ export function MatchLogger({ sessionId, goingPlayers }: { sessionId: string, go
   };
 
   const handleLogMatch = async () => {
-    if (!user || teamA.length !== 2 || teamB.length !== 2) return;
+    if (!user?.teamId || teamA.length !== 2 || teamB.length !== 2) return;
     if (scoreA === scoreB) {
       toast({ title: "Draw not allowed", description: "Badminton matches must have a winner." });
       return;
     }
 
-    try {
-      setLoading(true);
-      const winningTeam = scoreA > scoreB ? 'A' : 'B';
-      const winners = winningTeam === 'A' ? teamA : teamB;
-      const losers = winningTeam === 'A' ? teamB : teamA;
+    setLoading(true);
+    const winningTeam = scoreA > scoreB ? 'A' : 'B';
+    const winners = winningTeam === 'A' ? teamA : teamB;
+    const losers = winningTeam === 'A' ? teamB : teamA;
 
-      const teamANames = teamA.map(id => goingPlayers.find(p => p.uid === id)?.displayName || 'Player');
-      const teamBNames = teamB.map(id => goingPlayers.find(p => p.uid === id)?.displayName || 'Player');
+    const teamANames = teamA.map(id => goingPlayers.find(p => p.uid === id)?.displayName || 'Player');
+    const teamBNames = teamB.map(id => goingPlayers.find(p => p.uid === id)?.displayName || 'Player');
 
-      const matchRef = collection(db, "matches");
-      const matchDoc = {
-        sessionId,
-        teamA,
-        teamB,
-        teamANames,
-        teamBNames,
-        scoreA,
-        scoreB,
-        winningTeam,
-        loggedBy: user.uid,
-        createdAt: serverTimestamp(),
-      };
+    const matchesCollection = collection(db, "teams", user.teamId, "sessions", sessionId, "matches");
+    const matchData = {
+      teamA, teamB, teamANames, teamBNames, scoreA, scoreB, winningTeam,
+      loggedBy: user.uid,
+      createdAt: serverTimestamp(),
+    };
 
-      await runTransaction(db, async (transaction) => {
-        const newMatchDoc = doc(matchRef);
-        transaction.set(newMatchDoc, matchDoc);
+    runTransaction(db, async (transaction) => {
+      const newMatchDoc = doc(matchesCollection);
+      transaction.set(newMatchDoc, matchData);
 
-        winners.forEach(uid => {
-          const userRef = doc(db, "users", uid);
-          transaction.update(userRef, {
-            totalMatches: increment(1),
-            totalWins: increment(1)
-          });
-        });
-
-        losers.forEach(uid => {
-          const userRef = doc(db, "users", uid);
-          transaction.update(userRef, {
-            totalMatches: increment(1),
-            totalLosses: increment(1)
-          });
+      winners.forEach(uid => {
+        transaction.update(doc(db, "users", uid), {
+          totalMatches: increment(1),
+          totalWins: increment(1)
         });
       });
 
+      losers.forEach(uid => {
+        transaction.update(doc(db, "users", uid), {
+          totalMatches: increment(1),
+          totalLosses: increment(1)
+        });
+      });
+    }).then(() => {
       setOpen(false);
       setTeamA([]);
       setTeamB([]);
       setScoreA(0);
       setScoreB(0);
       toast({ title: "Match Logged", description: "Statistics have been updated." });
-    } catch (error) {
-      toast({ variant: "destructive", title: "Failed to log", description: "Database error occurred." });
-    } finally {
+    }).catch(async (error) => {
+      errorEmitter.emit('permission-error', new FirestorePermissionError({
+        path: matchesCollection.path,
+        operation: 'write',
+        requestResourceData: matchData
+      }));
+    }).finally(() => {
       setLoading(false);
-    }
+    });
   };
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button className="w-full h-16 rounded-2xl shadow-xl flex items-center justify-center gap-3 text-lg font-bold">
-          <Plus className="h-6 w-6" />
-          Log Match
+          <Plus className="h-6 w-6" /> Log Match
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[425px] h-[90vh] flex flex-col p-0 rounded-t-3xl sm:rounded-3xl overflow-hidden">
@@ -156,7 +142,6 @@ export function MatchLogger({ sessionId, goingPlayers }: { sessionId: string, go
         </DialogHeader>
 
         <div className="flex-1 overflow-y-auto px-6 py-4 space-y-8">
-          {/* Score Entry */}
           <div className="grid grid-cols-2 gap-8 items-center justify-center py-4 bg-secondary/30 rounded-3xl">
             <div className="flex flex-col items-center gap-2">
               <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Team A</span>
@@ -176,7 +161,6 @@ export function MatchLogger({ sessionId, goingPlayers }: { sessionId: string, go
             </div>
           </div>
 
-          {/* Team Selection */}
           <div className="space-y-4">
             <h4 className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Select Players</h4>
             <div className="grid grid-cols-2 gap-4">
