@@ -16,6 +16,7 @@ import {
 import { doc, setDoc, getDoc, serverTimestamp } from "firebase/firestore";
 import { useFirebase } from "@/firebase";
 import { useToast } from "@/hooks/use-toast";
+import { isConfigValid } from "@/firebase/config";
 
 interface AuthContextType {
   user: User | null;
@@ -35,6 +36,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const { toast } = useToast();
 
   useEffect(() => {
+    if (!isConfigValid) {
+      toast({
+        variant: "destructive",
+        title: "Firebase Config Missing",
+        description: "Please check your .env file. The API Key is currently set to a placeholder.",
+        duration: 0, // Keep it visible
+      });
+    }
+
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       if (currentUser) {
         const userRef = doc(db, "users", currentUser.uid);
@@ -53,7 +63,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             }, { merge: true });
           }
         } catch (e) {
-          // Silent permission error catch during init
+          // Silent permission error catch during initialization
         }
       }
       setUser(currentUser);
@@ -61,7 +71,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
 
     return () => unsubscribe();
-  }, [auth, db]);
+  }, [auth, db, toast]);
 
   const handleAuthError = (error: any) => {
     const firebaseError = error as FirebaseError;
@@ -70,18 +80,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     let title = "Authentication Failed";
     let description = firebaseError.message;
     
-    if (firebaseError.message.toLowerCase().includes('identitytoolkit') || firebaseError.message.toLowerCase().includes('blocked')) {
-      title = "API Key Restriction Issue";
-      description = `Your API key is restricted. In Google Cloud Console, find this key and enable 'Identity Toolkit API' and 'Token Service API'. Domain: ${currentDomain}`;
-    } else if (firebaseError.code === 'auth/unauthorized-domain' || firebaseError.message.includes('unauthorized-domain')) {
-      title = "Unauthorized Domain";
-      description = `This domain (${currentDomain}) must be added to the 'Authorized domains' list in: Firebase Console > Authentication > Settings.`;
-    } else if (firebaseError.code === 'auth/invalid-credential' || firebaseError.code === 'auth/wrong-password' || firebaseError.code === 'auth/user-not-found') {
-      title = "Login Failed";
-      description = "Invalid email or password.";
-    } else if (firebaseError.code === 'auth/email-already-in-use') {
-      title = "Signup Failed";
-      description = "This email is already in use.";
+    if (firebaseError.code === 'auth/api-key-not-valid' || description.includes('api-key-not-valid')) {
+      title = "Invalid API Key";
+      description = "The API key in your .env file is invalid. Copy the 'Web API Key' from your Firebase Project Settings.";
+    } else if (description.includes('identitytoolkit') || description.includes('blocked')) {
+      title = "API Key Restriction";
+      description = "In Google Cloud Console, enable 'Identity Toolkit API' for this key.";
+    } else if (firebaseError.code === 'auth/unauthorized-domain') {
+      title = "Domain Not Authorized";
+      description = `Add '${currentDomain}' to Authorized Domains in Firebase Console > Auth > Settings.`;
     }
 
     toast({

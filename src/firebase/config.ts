@@ -4,7 +4,8 @@
 /**
  * Firebase configuration object.
  * Values are pulled from environment variables.
- * IMPORTANT: Use the WEB API KEY from Firebase Project Settings, NOT a Gemini key.
+ * IMPORTANT: You must replace REPLACE_WITH_YOUR_WEB_API_KEY in .env with the 
+ * Web API Key found in your Firebase Project Settings.
  */
 
 const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
@@ -20,6 +21,6 @@ export const firebaseConfig = {
 
 export const isConfigValid = 
   !!(firebaseConfig.apiKey && 
+  firebaseConfig.apiKey !== 'REPLACE_WITH_YOUR_WEB_API_KEY' && 
   firebaseConfig.apiKey !== 'undefined' && 
-  firebaseConfig.projectId &&
-  firebaseConfig.projectId !== 'your-project-id');
+  firebaseConfig.projectId);
