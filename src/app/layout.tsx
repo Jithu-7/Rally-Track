@@ -1,5 +1,5 @@
 
-import type { Metadata } from 'metadata';
+import type { Metadata } from 'next';
 import './globals.css';
 import { FirebaseClientProvider } from '@/firebase';
 import { AuthProvider } from '@/context/AuthContext';
@@ -7,7 +7,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
 
 export const metadata: Metadata = {
-  title: 'Badminton Tracker',
+  title: 'Rally Track',
   description: 'Log matches, track statistics, and grow your local badminton community.',
 };
 

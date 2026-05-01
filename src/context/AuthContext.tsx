@@ -37,6 +37,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       if (currentUser) {
+        console.log("Rally Track User Logged In:", currentUser.uid, currentUser.displayName, currentUser.email);
         const userRef = doc(db, "users", currentUser.uid);
         try {
           const userSnap = await getDoc(userRef);
@@ -54,7 +55,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             }, { merge: true });
           }
         } catch (e) {
-          // Silent error handling for background sync
+          // Handle potential permission errors silently during initialization
         }
       }
       setUser(currentUser);
@@ -74,7 +75,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // Check for specifically blocked API key restrictions
     if (firebaseError.message.toLowerCase().includes('identitytoolkit') || firebaseError.message.toLowerCase().includes('blocked')) {
       title = "API Key Restriction Issue";
-      description = `Your API key is restricted. Please check your Google Cloud Console for 'Identity Toolkit API' and 'Token Service API'. Domain: ${currentDomain}`;
+      description = `Your API key is restricted. In Google Cloud Console, find this key and enable 'Identity Toolkit API' and 'Token Service API'. Domain: ${currentDomain}`;
     } else if (firebaseError.code === 'auth/unauthorized-domain') {
       title = "Unauthorized Domain";
       description = `This domain (${currentDomain}) is not authorized in Firebase Console > Authentication > Settings.`;
@@ -116,7 +117,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const result = await createUserWithEmailAndPassword(auth, email, pass);
       if (result.user) {
         await updateProfile(result.user, { displayName: name });
-        // Force state update to get displayName in the initial user object
         setUser({ ...result.user, displayName: name });
       }
       return result;

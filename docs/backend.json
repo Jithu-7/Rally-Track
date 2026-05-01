@@ -2,8 +2,8 @@
 {
   "entities": {
     "User": {
-      "title": "User Profile",
-      "description": "Information about a badminton player.",
+      "title": "Player Profile",
+      "description": "Information about a Rally Track player.",
       "type": "object",
       "properties": {
         "uid": { "type": "string" },
@@ -18,7 +18,7 @@
       "required": ["uid", "displayName"]
     },
     "Session": {
-      "title": "Badminton Session",
+      "title": "Rally Session",
       "description": "A scheduled time for group play.",
       "type": "object",
       "properties": {
@@ -70,7 +70,7 @@
     },
     "/sessions/{sessionId}": {
       "schema": "Session",
-      "description": "Planned badminton sessions"
+      "description": "Planned Rally Track sessions"
     },
     "/matches/{matchId}": {
       "schema": "Match",

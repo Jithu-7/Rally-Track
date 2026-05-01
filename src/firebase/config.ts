@@ -4,6 +4,7 @@
 /**
  * Firebase configuration object.
  * Values are pulled from environment variables.
+ * IMPORTANT: Use the WEB API KEY from Firebase Project Settings, NOT a Gemini key.
  */
 
 const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;

@@ -5,8 +5,8 @@ import { useAuth } from "@/context/AuthContext";
 import { useSessions, useLeaderboard, useMatches } from "@/hooks/useBadminton";
 import { Navigation } from "@/components/Navigation";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Trophy, Calendar, Zap, LogIn, Mail, UserPlus, Loader2 } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Trophy, Calendar, Zap, LogIn, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { format } from "date-fns";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -56,7 +56,7 @@ export default function Dashboard() {
               <div className="absolute -inset-4 bg-primary/20 blur-2xl rounded-full"></div>
               <Zap className="h-16 w-16 text-primary relative mx-auto" />
             </div>
-            <h1 className="text-4xl font-bold tracking-tight">Badminton Tracker</h1>
+            <h1 className="text-4xl font-bold tracking-tight text-foreground">Rally Track</h1>
             <p className="text-muted-foreground">
               Level up your local community.
             </p>
@@ -160,6 +160,10 @@ export default function Dashboard() {
             <LogIn className="mr-2 h-5 w-5" />
             Google Account
           </Button>
+          
+          <div className="text-center text-[10px] text-muted-foreground/50 mt-4">
+            Ensuring your API key has Identity Toolkit API enabled in Google Cloud Console.
+          </div>
         </div>
       </div>
     );
@@ -175,7 +179,7 @@ export default function Dashboard() {
       
       <header className="flex items-center justify-between mb-8">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight">Dashboard</h2>
+          <h2 className="text-3xl font-bold tracking-tight text-foreground">Rally Track</h2>
           <p className="text-muted-foreground">Welcome back, {user.displayName?.split(' ')[0]}</p>
         </div>
         <Avatar className="h-12 w-12 border-2 border-primary/20 ring-4 ring-primary/5">
