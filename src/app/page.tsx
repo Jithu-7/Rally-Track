@@ -6,7 +6,7 @@ import { useSessions, useLeaderboard, useMatches } from "@/hooks/useBadminton";
 import { Navigation } from "@/components/Navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Trophy, Calendar, Zap, LogIn, Loader2, AlertCircle, UserRound } from "lucide-react";
+import { Trophy, Calendar, Zap, LogIn, Loader2, AlertCircle, UserRound, Copy } from "lucide-react";
 import Link from "next/link";
 import { format } from "date-fns";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -16,23 +16,27 @@ import { Label } from "@/components/ui/label";
 import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Dashboard() {
   const { user, loading: authLoading, signInWithGoogle, signInWithEmail, signUpWithEmail, signInGuest } = useAuth();
   const { sessions, loading: sessionsLoading } = useSessions();
   const { players, loading: leaderboardLoading } = useLeaderboard();
   const { matches, loading: matchesLoading } = useMatches();
+  const { toast } = useToast();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [currentDomain, setCurrentDomain] = useState("");
+  const [now, setNow] = useState<Date | null>(null);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
       setCurrentDomain(window.location.hostname);
     }
+    setNow(new Date());
   }, []);
 
   if (authLoading) return (
@@ -40,6 +44,14 @@ export default function Dashboard() {
       <Loader2 className="h-8 w-8 animate-spin text-primary" />
     </div>
   );
+
+  const copyToClipboard = () => {
+    navigator.clipboard.writeText(currentDomain);
+    toast({
+      title: "Domain Copied",
+      description: "Paste this into Firebase Authorized Domains.",
+    });
+  };
 
   if (!user) {
     const handleEmailLogin = async (e: React.FormEvent) => {
@@ -76,11 +88,17 @@ export default function Dashboard() {
             </p>
           </div>
 
-          <Alert variant="destructive" className="bg-destructive/10 border-destructive/20 text-destructive-foreground">
+          <Alert variant="destructive" className="bg-destructive/10 border-destructive/20 text-destructive-foreground overflow-hidden">
             <AlertCircle className="h-4 w-4" />
             <AlertTitle className="text-xs font-bold">Domain Setup Required</AlertTitle>
-            <AlertDescription className="text-[10px] leading-tight">
-              To log in, add <b>{currentDomain}</b> to Authorized Domains in Firebase Console &gt; Auth &gt; Settings.
+            <AlertDescription className="text-[10px] leading-tight flex flex-col gap-2">
+              <p>Add this domain to Authorized Domains in Firebase Console &gt; Auth &gt; Settings:</p>
+              <div className="flex items-center gap-2 bg-background/50 p-2 rounded border border-destructive/20">
+                <code className="flex-1 truncate font-mono text-[9px]">{currentDomain}</code>
+                <Button size="icon" variant="ghost" className="h-6 w-6" onClick={copyToClipboard}>
+                  <Copy className="h-3 w-3" />
+                </Button>
+              </div>
             </AlertDescription>
           </Alert>
 
@@ -203,7 +221,7 @@ export default function Dashboard() {
     );
   }
 
-  const nextSession = sessions.find(s => s.date?.toDate() > new Date()) || sessions[0];
+  const nextSession = sessions.find(s => s.date && now && s.date.toDate() > now) || sessions[0];
   const topPlayers = players.filter(p => p.totalMatches >= 5).slice(0, 3);
   const recentMatches = matches.slice(0, 3);
 
