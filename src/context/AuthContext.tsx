@@ -7,10 +7,9 @@ import {
   signInWithPopup, 
   signOut, 
   User, 
-  UserCredential,
-  FirebaseError
+  UserCredential
 } from "firebase/auth";
-import { doc, setDoc, getDoc, serverTimestamp, onSnapshot } from "firebase/firestore";
+import { doc, setDoc, serverTimestamp, onSnapshot } from "firebase/firestore";
 import { useFirebase } from "@/firebase";
 import { useToast } from "@/hooks/use-toast";
 
@@ -37,28 +36,47 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       if (currentUser) {
-        // Listen to the user document for real-time teamId updates
         const userRef = doc(db, "users", currentUser.uid);
-        const unsubUser = onSnapshot(userRef, (docSnap) => {
-          if (docSnap.exists()) {
-            const data = docSnap.data();
-            setUser({ ...currentUser, teamId: data.teamId } as ExtendedUser);
-          } else {
-            // First time user registration
-            setDoc(userRef, {
-              uid: currentUser.uid,
-              displayName: currentUser.displayName,
-              email: currentUser.email,
-              photoURL: currentUser.photoURL,
-              totalMatches: 0,
-              totalWins: 0,
-              totalLosses: 0,
-              createdAt: serverTimestamp(),
-            }, { merge: true });
+        
+        // Use an error handler for the Firestore listener
+        const unsubUser = onSnapshot(userRef, 
+          (docSnap) => {
+            if (docSnap.exists()) {
+              const data = docSnap.data();
+              setUser({ ...currentUser, teamId: data.teamId } as ExtendedUser);
+            } else {
+              // Create user profile if it doesn't exist
+              setDoc(userRef, {
+                uid: currentUser.uid,
+                displayName: currentUser.displayName,
+                email: currentUser.email,
+                photoURL: currentUser.photoURL,
+                totalMatches: 0,
+                totalWins: 0,
+                totalLosses: 0,
+                createdAt: serverTimestamp(),
+              }, { merge: true }).catch(err => {
+                console.error("Error creating user profile:", err);
+              });
+              setUser(currentUser as ExtendedUser);
+            }
+            setLoading(false);
+          },
+          (error) => {
+            console.error("Firestore connection error in AuthContext:", error);
+            // If Firestore fails, we still have the Auth user
             setUser(currentUser as ExtendedUser);
+            setLoading(false);
+            
+            if (error.code === 'unavailable' || error.message.includes('offline')) {
+              toast({
+                variant: "destructive",
+                title: "Firestore Offline",
+                description: "Could not connect to the database. Please ensure Firestore is enabled in your console.",
+              });
+            }
           }
-          setLoading(false);
-        });
+        );
         return () => unsubUser();
       } else {
         setUser(null);
@@ -67,7 +85,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
 
     return () => unsubscribe();
-  }, [auth, db]);
+  }, [auth, db, toast]);
 
   const signInWithGoogle = async () => {
     try {

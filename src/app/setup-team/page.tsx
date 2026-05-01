@@ -46,9 +46,19 @@ export default function SetupTeamPage() {
     
     setLoading(true);
     try {
-      const normalizedId = teamId.toLowerCase().trim();
+      const normalizedId = teamId.toLowerCase().trim().replace(/\s+/g, '-');
       const teamRef = doc(db, "teams", normalizedId);
-      const teamSnap = await getDoc(teamRef);
+      
+      // Attempt to check if team exists with a timeout/error handling
+      let teamSnap;
+      try {
+        teamSnap = await getDoc(teamRef);
+      } catch (err: any) {
+        if (err.message.includes('offline') || err.code === 'unavailable') {
+          throw new Error("Firestore is unavailable. Please check if it's enabled in your Firebase Console.");
+        }
+        throw err;
+      }
 
       if (teamSnap.exists()) {
         toast({ variant: "destructive", title: "ID Taken", description: "This Team ID is already in use." });
@@ -59,7 +69,7 @@ export default function SetupTeamPage() {
       await setDoc(teamRef, {
         teamId: normalizedId,
         teamName,
-        password, // Note: In production, passwords should be hashed server-side
+        password, 
         members: [user.uid],
         createdAt: serverTimestamp(),
       });
@@ -85,7 +95,16 @@ export default function SetupTeamPage() {
     try {
       const normalizedId = teamId.toLowerCase().trim();
       const teamRef = doc(db, "teams", normalizedId);
-      const teamSnap = await getDoc(teamRef);
+      
+      let teamSnap;
+      try {
+        teamSnap = await getDoc(teamRef);
+      } catch (err: any) {
+        if (err.message.includes('offline') || err.code === 'unavailable') {
+          throw new Error("Firestore is unavailable. Please ensure you have created the database in the Firebase Console.");
+        }
+        throw err;
+      }
 
       if (!teamSnap.exists()) {
         toast({ variant: "destructive", title: "Not Found", description: "Team ID does not exist." });
@@ -121,8 +140,8 @@ export default function SetupTeamPage() {
     <div className="min-h-screen flex flex-col items-center justify-center p-6 bg-secondary/30">
       <div className="w-full max-w-md space-y-8">
         <header className="text-center space-y-2">
-          <h1 className="text-3xl font-black">Join a Team</h1>
-          <p className="text-muted-foreground">Welcome {user.displayName?.split(' ')[0]}! Every player needs a squad.</p>
+          <h1 className="text-4xl font-black tracking-tighter text-primary">Rally Track</h1>
+          <p className="text-muted-foreground">Welcome {user.displayName?.split(' ')[0]}! Setup your squad.</p>
         </header>
 
         <Tabs defaultValue="join" className="w-full">

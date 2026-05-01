@@ -8,8 +8,7 @@ import {
   orderBy, 
   onSnapshot, 
   where, 
-  doc, 
-  getDoc 
+  doc 
 } from "firebase/firestore";
 import { useFirebase } from "@/firebase";
 
@@ -23,10 +22,16 @@ export function useTeam(teamId?: string) {
       setLoading(false);
       return;
     }
-    const unsub = onSnapshot(doc(db, "teams", teamId), (docSnap) => {
-      setTeam(docSnap.exists() ? { id: docSnap.id, ...docSnap.data() } : null);
-      setLoading(false);
-    });
+    const unsub = onSnapshot(doc(db, "teams", teamId), 
+      (docSnap) => {
+        setTeam(docSnap.exists() ? { id: docSnap.id, ...docSnap.data() } : null);
+        setLoading(false);
+      },
+      (error) => {
+        console.error("Error fetching team:", error);
+        setLoading(false);
+      }
+    );
     return () => unsub();
   }, [db, teamId]);
 
@@ -39,15 +44,24 @@ export function useTeamSessions(teamId?: string) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!teamId) return;
+    if (!teamId) {
+      setLoading(false);
+      return;
+    }
     const q = query(
       collection(db, "teams", teamId, "sessions"),
       orderBy("date", "desc")
     );
-    const unsub = onSnapshot(q, (snapshot) => {
-      setSessions(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
-      setLoading(false);
-    });
+    const unsub = onSnapshot(q, 
+      (snapshot) => {
+        setSessions(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+        setLoading(false);
+      },
+      (error) => {
+        console.error("Error fetching sessions:", error);
+        setLoading(false);
+      }
+    );
     return () => unsub();
   }, [db, teamId]);
 
@@ -61,10 +75,16 @@ export function useSessionAttendance(teamId: string, sessionId: string) {
 
   useEffect(() => {
     const q = collection(db, "teams", teamId, "sessions", sessionId, "attendance");
-    const unsub = onSnapshot(q, (snapshot) => {
-      setAttendance(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
-      setLoading(false);
-    });
+    const unsub = onSnapshot(q, 
+      (snapshot) => {
+        setAttendance(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+        setLoading(false);
+      },
+      (error) => {
+        console.error("Error fetching attendance:", error);
+        setLoading(false);
+      }
+    );
     return () => unsub();
   }, [db, teamId, sessionId]);
 
@@ -81,10 +101,16 @@ export function useSessionMatches(teamId: string, sessionId: string) {
       collection(db, "teams", teamId, "sessions", sessionId, "matches"),
       orderBy("createdAt", "desc")
     );
-    const unsub = onSnapshot(q, (snapshot) => {
-      setMatches(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
-      setLoading(false);
-    });
+    const unsub = onSnapshot(q, 
+      (snapshot) => {
+        setMatches(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+        setLoading(false);
+      },
+      (error) => {
+        console.error("Error fetching matches:", error);
+        setLoading(false);
+      }
+    );
     return () => unsub();
   }, [db, teamId, sessionId]);
 
@@ -97,18 +123,27 @@ export function useTeamMembers(teamId?: string) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!teamId) return;
-    const q = query(collection(db, "users"), where("teamId", "==", teamId));
-    const unsub = onSnapshot(q, (snapshot) => {
-      const data = snapshot.docs.map(doc => {
-        const d = doc.data();
-        const winRatio = d.totalMatches > 0 ? (d.totalWins / d.totalMatches) : 0;
-        return { id: doc.id, ...d, winRatio };
-      });
-      data.sort((a, b) => b.winRatio - a.winRatio);
-      setMembers(data);
+    if (!teamId) {
       setLoading(false);
-    });
+      return;
+    }
+    const q = query(collection(db, "users"), where("teamId", "==", teamId));
+    const unsub = onSnapshot(q, 
+      (snapshot) => {
+        const data = snapshot.docs.map(doc => {
+          const d = doc.data();
+          const winRatio = d.totalMatches > 0 ? (d.totalWins / d.totalMatches) : 0;
+          return { id: doc.id, ...d, winRatio };
+        });
+        data.sort((a, b) => b.winRatio - a.winRatio);
+        setMembers(data);
+        setLoading(false);
+      },
+      (error) => {
+        console.error("Error fetching members:", error);
+        setLoading(false);
+      }
+    );
     return () => unsub();
   }, [db, teamId]);
 
