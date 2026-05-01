@@ -51,7 +51,7 @@ export default function LandingPage() {
             Continue with Google
           </Button>
           <p className="mt-4 text-xs text-muted-foreground">
-            Sign in to join your team or create a new one.
+            Sign in to access your matches and team analytics.
           </p>
         </div>
       </div>

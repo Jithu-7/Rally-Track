@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useFirebase } from "@/firebase";
 import { doc, setDoc, getDoc, arrayUnion, updateDoc, serverTimestamp } from "firebase/firestore";
@@ -10,12 +10,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Loader2, Users, PlusCircle } from "lucide-react";
+import { Loader2, Users, PlusCircle, LogOut } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
 
 export default function SetupTeamPage() {
-  const { user } = useAuth();
+  const { user, loading: authLoading, logout } = useAuth();
   const { db } = useFirebase();
   const { toast } = useToast();
   const router = useRouter();
@@ -26,7 +26,19 @@ export default function SetupTeamPage() {
   const [teamId, setTeamId] = useState("");
   const [password, setPassword] = useState("");
 
-  if (!user) return null;
+  useEffect(() => {
+    if (!authLoading && !user) {
+      router.push("/");
+    } else if (!authLoading && user?.teamId) {
+      router.push("/dashboard");
+    }
+  }, [user, authLoading, router]);
+
+  if (authLoading || !user) return (
+    <div className="min-h-screen flex items-center justify-center">
+      <Loader2 className="h-8 w-8 animate-spin text-primary" />
+    </div>
+  );
 
   const handleCreateTeam = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -34,7 +46,8 @@ export default function SetupTeamPage() {
     
     setLoading(true);
     try {
-      const teamRef = doc(db, "teams", teamId.toLowerCase());
+      const normalizedId = teamId.toLowerCase().trim();
+      const teamRef = doc(db, "teams", normalizedId);
       const teamSnap = await getDoc(teamRef);
 
       if (teamSnap.exists()) {
@@ -44,15 +57,15 @@ export default function SetupTeamPage() {
       }
 
       await setDoc(teamRef, {
-        teamId: teamId.toLowerCase(),
+        teamId: normalizedId,
         teamName,
-        password, // In a production app, hash this!
+        password, // Note: In production, passwords should be hashed server-side
         members: [user.uid],
         createdAt: serverTimestamp(),
       });
 
       await updateDoc(doc(db, "users", user.uid), {
-        teamId: teamId.toLowerCase()
+        teamId: normalizedId
       });
 
       toast({ title: "Team Created!", description: `Welcome to ${teamName}.` });
@@ -70,7 +83,8 @@ export default function SetupTeamPage() {
 
     setLoading(true);
     try {
-      const teamRef = doc(db, "teams", teamId.toLowerCase());
+      const normalizedId = teamId.toLowerCase().trim();
+      const teamRef = doc(db, "teams", normalizedId);
       const teamSnap = await getDoc(teamRef);
 
       if (!teamSnap.exists()) {
@@ -91,7 +105,7 @@ export default function SetupTeamPage() {
       });
 
       await updateDoc(doc(db, "users", user.uid), {
-        teamId: teamId.toLowerCase()
+        teamId: normalizedId
       });
 
       toast({ title: "Joined Team!", description: `Welcome to ${teamData.teamName}.` });
@@ -108,7 +122,7 @@ export default function SetupTeamPage() {
       <div className="w-full max-w-md space-y-8">
         <header className="text-center space-y-2">
           <h1 className="text-3xl font-black">Join a Team</h1>
-          <p className="text-muted-foreground">Every player needs a squad.</p>
+          <p className="text-muted-foreground">Welcome {user.displayName?.split(' ')[0]}! Every player needs a squad.</p>
         </header>
 
         <Tabs defaultValue="join" className="w-full">
@@ -208,6 +222,12 @@ export default function SetupTeamPage() {
             </Card>
           </TabsContent>
         </Tabs>
+
+        <div className="flex justify-center pt-4">
+          <Button variant="ghost" className="text-muted-foreground" onClick={logout}>
+            <LogOut className="mr-2 h-4 w-4" /> Sign Out
+          </Button>
+        </div>
       </div>
     </div>
   );
