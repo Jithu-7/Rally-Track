@@ -39,9 +39,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!isConfigValid) {
       toast({
         variant: "destructive",
-        title: "Firebase Config Missing",
-        description: "Please check your .env file. The API Key is currently set to a placeholder.",
-        duration: 0, // Keep it visible
+        title: "Configuration Needed",
+        description: "Please update your .env file with your Firebase credentials.",
+        duration: 0,
       });
     }
 
@@ -63,7 +63,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             }, { merge: true });
           }
         } catch (e) {
-          // Silent permission error catch during initialization
+          // Silent catch for initial profile checks
         }
       }
       setUser(currentUser);
@@ -77,25 +77,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const firebaseError = error as FirebaseError;
     const currentDomain = typeof window !== 'undefined' ? window.location.hostname : 'unknown';
     
-    let title = "Authentication Failed";
+    let title = "Authentication Issue";
     let description = firebaseError.message;
     
-    if (firebaseError.code === 'auth/api-key-not-valid' || description.includes('api-key-not-valid')) {
-      title = "Invalid API Key";
-      description = "The API key in your .env file is invalid. Copy the 'Web API Key' from your Firebase Project Settings.";
-    } else if (description.includes('identitytoolkit') || description.includes('blocked')) {
-      title = "API Key Restriction";
-      description = "In Google Cloud Console, enable 'Identity Toolkit API' for this key.";
+    // Specific check for Identity Toolkit blockage
+    if (description.includes('identitytoolkit') && description.includes('blocked')) {
+      title = "API Key Restriction Found";
+      description = "Your API key is restricted. Go to Google Cloud Console > APIs & Services > Credentials, click your key, and under 'API restrictions', ensure 'Identity Toolkit API' is allowed.";
     } else if (firebaseError.code === 'auth/unauthorized-domain') {
       title = "Domain Not Authorized";
       description = `Add '${currentDomain}' to Authorized Domains in Firebase Console > Auth > Settings.`;
+    } else if (firebaseError.code === 'auth/api-key-not-valid') {
+      title = "Invalid API Key";
+      description = "The API key in your .env file is incorrect. Please check it against your Firebase Project Settings.";
     }
 
     toast({
       variant: "destructive",
       title: title,
       description: description,
-      duration: 10000,
+      duration: 15000,
     });
   };
 

@@ -2,7 +2,7 @@
 'use client';
 
 /**
- * Firebase configuration object.
+ * Firebase configuration object for Rally Track.
  * Values are pulled from environment variables.
  */
 
