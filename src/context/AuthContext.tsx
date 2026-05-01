@@ -8,7 +8,10 @@ import {
   signOut, 
   User, 
   UserCredential,
-  FirebaseError
+  FirebaseError,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  updateProfile
 } from "firebase/auth";
 import { doc, setDoc, getDoc, serverTimestamp } from "firebase/firestore";
 import { useFirebase } from "@/firebase";
@@ -18,6 +21,8 @@ interface AuthContextType {
   user: User | null;
   loading: boolean;
   signInWithGoogle: () => Promise<UserCredential | void>;
+  signInWithEmail: (email: string, pass: string) => Promise<UserCredential | void>;
+  signUpWithEmail: (email: string, pass: string, name: string) => Promise<UserCredential | void>;
   logout: () => Promise<void>;
 }
 
@@ -39,9 +44,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           if (!userSnap.exists()) {
             await setDoc(userRef, {
               uid: currentUser.uid,
-              displayName: currentUser.displayName,
+              displayName: currentUser.displayName || "Player",
               email: currentUser.email,
-              photoURL: currentUser.photoURL,
+              photoURL: currentUser.photoURL || "",
               createdAt: serverTimestamp(),
               totalMatches: 0,
               totalWins: 0,
@@ -59,38 +64,77 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => unsubscribe();
   }, [auth, db]);
 
+  const handleAuthError = (error: any) => {
+    const firebaseError = error as FirebaseError;
+    const currentDomain = typeof window !== 'undefined' ? window.location.hostname : 'unknown';
+    
+    let title = "Authentication Failed";
+    let description = firebaseError.message;
+    
+    if (firebaseError.message.includes('identitytoolkit') || firebaseError.message.includes('blocked')) {
+      title = "API Key Restriction Issue";
+      description = `Your API key is restricted. Please check your Google Cloud Console for 'Identity Toolkit API' and 'Token Service API'. Domain: ${currentDomain}`;
+    } else if (firebaseError.code === 'auth/unauthorized-domain') {
+      title = "Unauthorized Domain";
+      description = `This domain (${currentDomain}) is not authorized in Firebase Console > Authentication > Settings.`;
+    } else if (firebaseError.code === 'auth/user-not-found' || firebaseError.code === 'auth/wrong-password' || firebaseError.code === 'auth/invalid-credential') {
+      title = "Login Failed";
+      description = "Invalid email or password.";
+    } else if (firebaseError.code === 'auth/email-already-in-use') {
+      title = "Signup Failed";
+      description = "This email is already registered.";
+    } else if (firebaseError.code === 'auth/popup-closed-by-user') {
+      return;
+    }
+
+    toast({
+      variant: "destructive",
+      title: title,
+      description: description,
+    });
+  };
+
   const signInWithGoogle = async () => {
     try {
       return await signInWithPopup(auth, googleProvider);
     } catch (error: any) {
-      const firebaseError = error as FirebaseError;
-      const currentDomain = typeof window !== 'undefined' ? window.location.hostname : 'unknown';
-      
-      let title = "Sign In Failed";
-      let description = "Please check your configuration.";
-      
-      if (firebaseError.message.includes('identitytoolkit') || firebaseError.message.includes('blocked')) {
-        title = "API Key Restriction Issue";
-        description = `Your API key is restricted. 1. Go to Google Cloud Console > Credentials. 2. Edit your API key. 3. Ensure 'Identity Toolkit API' is enabled in restrictions. 4. If 'Website restrictions' are on, add: ${currentDomain}`;
-      } else if (firebaseError.code === 'auth/unauthorized-domain') {
-        title = "Unauthorized Domain";
-        description = `This domain (${currentDomain}) is not authorized. Go to Firebase Console > Authentication > Settings > Authorized domains and add it.`;
-      } else if (firebaseError.code === 'auth/popup-closed-by-user') {
-        return;
-      }
+      handleAuthError(error);
+    }
+  };
 
-      toast({
-        variant: "destructive",
-        title: title,
-        description: description,
-      });
+  const signInWithEmail = async (email: string, pass: string) => {
+    try {
+      return await signInWithEmailAndPassword(auth, email, pass);
+    } catch (error: any) {
+      handleAuthError(error);
+    }
+  };
+
+  const signUpWithEmail = async (email: string, pass: string, name: string) => {
+    try {
+      const result = await createUserWithEmailAndPassword(auth, email, pass);
+      if (result.user) {
+        await updateProfile(result.user, { displayName: name });
+        // Force state update to get displayName in the initial user object
+        setUser({ ...result.user, displayName: name });
+      }
+      return result;
+    } catch (error: any) {
+      handleAuthError(error);
     }
   };
 
   const logout = () => signOut(auth);
 
   return (
-    <AuthContext.Provider value={{ user, loading, signInWithGoogle, logout }}>
+    <AuthContext.Provider value={{ 
+      user, 
+      loading, 
+      signInWithGoogle, 
+      signInWithEmail, 
+      signUpWithEmail, 
+      logout 
+    }}>
       {children}
     </AuthContext.Provider>
   );

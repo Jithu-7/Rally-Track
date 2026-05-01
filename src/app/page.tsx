@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useAuth } from "@/context/AuthContext";
@@ -5,41 +6,159 @@ import { useSessions, useLeaderboard, useMatches } from "@/hooks/useBadminton";
 import { Navigation } from "@/components/Navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Trophy, Calendar, Zap, ArrowRight, LogIn } from "lucide-react";
+import { Trophy, Calendar, Zap, LogIn, Mail, UserPlus, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { format } from "date-fns";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useState } from "react";
+import { cn } from "@/lib/utils";
 
 export default function Dashboard() {
-  const { user, loading: authLoading, signInWithGoogle } = useAuth();
+  const { user, loading: authLoading, signInWithGoogle, signInWithEmail, signUpWithEmail } = useAuth();
   const { sessions, loading: sessionsLoading } = useSessions();
   const { players, loading: leaderboardLoading } = useLeaderboard();
   const { matches, loading: matchesLoading } = useMatches();
 
-  if (authLoading) return null;
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [name, setName] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  if (authLoading) return (
+    <div className="min-h-screen flex items-center justify-center">
+      <Loader2 className="h-8 w-8 animate-spin text-primary" />
+    </div>
+  );
 
   if (!user) {
+    const handleEmailLogin = async (e: React.FormEvent) => {
+      e.preventDefault();
+      setIsSubmitting(true);
+      await signInWithEmail(email, password);
+      setIsSubmitting(false);
+    };
+
+    const handleEmailSignUp = async (e: React.FormEvent) => {
+      e.preventDefault();
+      setIsSubmitting(true);
+      await signUpWithEmail(email, password, name);
+      setIsSubmitting(false);
+    };
+
     return (
       <div className="min-h-screen flex flex-col items-center justify-center p-6 bg-gradient-to-br from-primary/10 via-background to-accent/5">
-        <div className="w-full max-w-sm space-y-8 text-center">
-          <div className="relative inline-block">
-            <div className="absolute -inset-4 bg-primary/20 blur-2xl rounded-full"></div>
-            <Zap className="h-16 w-16 text-primary relative mx-auto" />
-          </div>
-          <div className="space-y-2">
+        <div className="w-full max-w-sm space-y-8">
+          <div className="text-center space-y-2">
+            <div className="relative inline-block mb-4">
+              <div className="absolute -inset-4 bg-primary/20 blur-2xl rounded-full"></div>
+              <Zap className="h-16 w-16 text-primary relative mx-auto" />
+            </div>
             <h1 className="text-4xl font-bold tracking-tight">Badminton Tracker</h1>
-            <p className="text-muted-foreground text-lg">
-              Track matches, rank up, and connect with your crew.
+            <p className="text-muted-foreground">
+              Level up your local community.
             </p>
           </div>
+
+          <Tabs defaultValue="login" className="w-full">
+            <TabsList className="grid w-full grid-cols-2 rounded-2xl h-12 mb-6">
+              <TabsTrigger value="login" className="rounded-xl font-bold">Log In</TabsTrigger>
+              <TabsTrigger value="signup" className="rounded-xl font-bold">Join Us</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="login">
+              <form onSubmit={handleEmailLogin} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="email">Email</Label>
+                  <Input 
+                    id="email" 
+                    type="email" 
+                    placeholder="shuttler@example.com" 
+                    required 
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="rounded-xl h-12"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="password">Password</Label>
+                  <Input 
+                    id="password" 
+                    type="password" 
+                    required 
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="rounded-xl h-12"
+                  />
+                </div>
+                <Button type="submit" className="w-full h-12 rounded-xl font-bold" disabled={isSubmitting}>
+                  {isSubmitting ? <Loader2 className="h-5 w-5 animate-spin" /> : "Sign In"}
+                </Button>
+              </form>
+            </TabsContent>
+
+            <TabsContent value="signup">
+              <form onSubmit={handleEmailSignUp} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="signup-name">Full Name</Label>
+                  <Input 
+                    id="signup-name" 
+                    placeholder="Lin Dan" 
+                    required 
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    className="rounded-xl h-12"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="signup-email">Email</Label>
+                  <Input 
+                    id="signup-email" 
+                    type="email" 
+                    placeholder="shuttler@example.com" 
+                    required 
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="rounded-xl h-12"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="signup-password">Password</Label>
+                  <Input 
+                    id="signup-password" 
+                    type="password" 
+                    required 
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="rounded-xl h-12"
+                  />
+                </div>
+                <Button type="submit" className="w-full h-12 rounded-xl font-bold" disabled={isSubmitting}>
+                  {isSubmitting ? <Loader2 className="h-5 w-5 animate-spin" /> : "Create Account"}
+                </Button>
+              </form>
+            </TabsContent>
+          </Tabs>
+
+          <div className="relative">
+            <div className="absolute inset-0 flex items-center">
+              <span className="w-full border-t" />
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-background px-2 text-muted-foreground font-bold">Or continue with</span>
+            </div>
+          </div>
+
           <Button 
+            variant="outline"
             size="lg" 
-            className="w-full h-14 text-lg rounded-2xl shadow-xl hover:scale-[1.02] transition-transform"
+            className="w-full h-14 text-lg rounded-2xl shadow-sm hover:bg-secondary/50 transition-colors"
             onClick={signInWithGoogle}
           >
             <LogIn className="mr-2 h-5 w-5" />
-            Continue with Google
+            Google Account
           </Button>
         </div>
       </div>
