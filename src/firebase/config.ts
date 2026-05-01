@@ -1,7 +1,9 @@
+
 'use client';
 
 /**
  * Firebase configuration object.
+ * Values are pulled from environment variables.
  */
 
 const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
